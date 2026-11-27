@@ -6185,6 +6185,26 @@ button.link {
   .ruler {
     height: 32px;
   }
+  .mini-swatches {
+    gap: 8px;
+  }
+  .mini-swatch {
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+  }
+  .brand-remove {
+    width: 26px;
+    height: 26px;
+    top: -9px;
+    right: -9px;
+    font-size: 14px;
+  }
+  /* Text-style buttons ("Skip tour", "AI settings"): a taller tap area without changing how they look. */
+  button.link {
+    min-height: 32px;
+    padding: 4px 2px;
+  }
 }
 
 /* RGB curves */

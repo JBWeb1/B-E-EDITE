@@ -1096,7 +1096,7 @@ export function DesignEditor({ initialFile, projectId, onExit }: { initialFile: 
                 <>
                   <div className="swatches">
                     {GRADIENT_PRESETS.map((g, i) => (
-                      <button key={i} className="swatch" style={{ background: gradientCss(g) }} onClick={() => set((d) => ({ ...d, gradient: g }))} />
+                      <button key={i} className="swatch" style={{ background: gradientCss(g) }} aria-label={`Gradient ${i + 1}`} title={`Gradient ${i + 1}`} onClick={() => set((d) => ({ ...d, gradient: g }))} />
                     ))}
                   </div>
                   <ColorField label="From" value={doc.gradient.from} onStart={mark} onChange={(v) => setTransient((d) => ({ ...d, gradient: { ...d.gradient!, from: v } }))} swatches={usedColors} />

@@ -118,6 +118,7 @@ export function ColorField({
               className="mini-swatch"
               style={{ background: c }}
               title={c}
+              aria-label={`${label}: ${c}`}
               onClick={() => {
                 onStart?.();
                 onChange(c);
