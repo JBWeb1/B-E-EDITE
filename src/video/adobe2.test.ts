@@ -61,3 +61,32 @@ describe('3D layers', () => {
     expect(flip[flip.length - 1].v).toBe(180);
   });
 });
+
+describe('review fixes', () => {
+  it('keeps looping when the last keyframe is removed', async () => {
+    const { removeKey, setLoop } = await import('./anim');
+    const keys = setLoop({ x: [{ t: 0, v: 0 }, { t: 1, v: 1 }, { t: 2, v: 0 }] }, 'cycle')!.x!;
+    const after = removeKey(keys, 2);
+    expect(after[after.length - 1].loop).toBe('cycle');
+  });
+  it('premiere edits keep photos, mutes, fades and animation', async () => {
+    const { jCut, lCut, rollEdit, splitAtSource } = await import('./premiere');
+    const { createClip, createProject } = await import('./timeline');
+    const photo = { id: 'p', kind: 'image' as const, name: 'p', url: '', duration: Infinity, width: 10, height: 10 };
+    const vid = { id: 'v', kind: 'video' as const, name: 'v', url: '', duration: 20, width: 10, height: 10 };
+    const clips = [{ ...createClip(photo), in: 0, out: 8 }, { ...createClip(vid), in: 5, out: 10 }];
+    // Rolling with no movement changes nothing, even for a photo longer than 3 s.
+    expect(rollEdit(clips, 1, 0, [photo, vid])[0].out).toBe(8);
+    // A muted clip stays silent after a J cut; the previous clip's fade-in is kept.
+    const p = { ...createProject(), assets: [photo, vid], clips: [{ ...clips[0], keys: { volume: [{ t: 0, v: 0 }, { t: 1, v: 1 }] } }, { ...clips[1], volume: 0 }] };
+    const j = jCut(p, 1, 1);
+    expect(j.audio[0].volume).toBe(0);
+    expect(j.clips[0].keys!.volume![0]).toMatchObject({ t: 0, v: 0 });
+    const l = lCut({ ...p, clips: [clips[1], { ...clips[0], keys: { volume: [{ t: 2, v: 0.5 }] } }] }, 0, 1, [photo, vid]);
+    expect(l.clips[1].keys!.volume!.some((k) => k.t === 2 && k.v === 0.5)).toBe(true);
+    // Splitting keeps each piece's part of an animation.
+    const anim = { ...clips[1], id: 'a', in: 0, out: 10, keys: { scale: [{ t: 0, v: 1 }, { t: 10, v: 2, ease: 'linear' as const }] } };
+    const pieces = splitAtSource([anim], 'a', [5]);
+    expect(pieces[1].keys!.scale![0].v).toBeCloseTo(1.5, 1);
+  });
+});

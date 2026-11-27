@@ -882,7 +882,10 @@ export function VideoEditor({
       const [target, reference] = await Promise.all([middle(project.clips.find((c) => c.id === clipId)), middle(project.clips.find((c) => c.id === referenceId))]);
       if (!target || !reference) return;
       const m = matchColor(target, reference);
-      updateClip({ filters: m.filters, grade: m.grade }, false, clipId);
+      // Keep the clip's look, wheels and curves: only the midtone tint comes from the match.
+      const current = project.clips.find((c) => c.id === clipId)?.grade ?? null;
+      const grade = m.grade ? { ...(current ?? m.grade), midtones: m.grade.midtones } : current;
+      updateClip({ filters: m.filters, grade }, false, clipId);
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Could not read the clips');
     } finally {

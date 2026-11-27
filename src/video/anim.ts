@@ -170,7 +170,11 @@ export function setKey(keys: Keyframe[] | undefined, t: number, v: number, easin
 }
 
 export function removeKey(keys: Keyframe[] | undefined, t: number): Keyframe[] {
-  return (keys ?? []).filter((k) => Math.abs(k.t - t) > KEY_EPS);
+  const loop = keys?.[keys.length - 1]?.loop;
+  const kept = (keys ?? []).filter((k) => Math.abs(k.t - t) > KEY_EPS);
+  // Looping stays on whichever keyframe is now last.
+  if (loop && kept.length && !kept[kept.length - 1].loop) kept[kept.length - 1] = { ...kept[kept.length - 1], loop };
+  return kept;
 }
 
 export function keyAt(keys: Keyframe[] | undefined, t: number): Keyframe | undefined {

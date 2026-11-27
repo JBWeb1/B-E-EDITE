@@ -6216,3 +6216,23 @@ button.link {
   stroke-width: 2;
   cursor: grab;
 }
+
+/* Phones: the pinned player stays on top of everything that scrolls under it. The timeline's
+   sticky ruler and track headers (and other panels' layering) stay inside their own panel. */
+@media (max-width: 760px) {
+  .editor.cc > .workspace > .cc-player {
+    z-index: 15;
+  }
+  .editor.cc > .cc-toolbar,
+  .editor.cc > .timeline,
+  .editor.cc > .page-strip,
+  .editor.cc > .workspace > .cc-details {
+    isolation: isolate;
+  }
+}
+@media (max-width: 760px) {
+  .editor.cc .cc-player-bar .timecode {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+}

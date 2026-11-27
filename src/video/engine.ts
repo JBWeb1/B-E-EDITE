@@ -1153,16 +1153,18 @@ export class VideoEngine {
           break;
         }
         case 'posterize-time': {
-          // Hold each frame for a while: 24 frames a second at the lightest, 5 at full.
+          // Hold each frame for a while: 24 frames a second at the lightest, 5 at full. Only while
+          // playing or exporting: a paused player always shows the edit as it is now.
           const rate = 24 - 19 * k;
-          const step = Math.floor(local * rate);
+          const step = Math.floor(this.time * rate);
           const key = `${rate}`;
           const held = this.heldFrame;
-          if (step !== this.heldStep || key !== this.heldEffect || held.width !== PW || held.height !== PH) {
+          const holding = this.playing || !!this.frameOverride;
+          if (!holding || step !== this.heldStep || key !== this.heldEffect || held.width !== PW || held.height !== PH) {
             held.width = PW;
             held.height = PH;
             held.getContext('2d')!.drawImage(this.canvas, 0, 0);
-            this.heldStep = step;
+            this.heldStep = holding ? step : -1;
             this.heldEffect = key;
           } else {
             ctx.drawImage(held, 0, 0);
@@ -1652,14 +1654,41 @@ export class VideoEngine {
     if (!o.pin && (Math.abs(rx) > 0.01 || Math.abs(ry) > 0.01)) {
       const f = this.reacting(o, overlayFrame(o, asset, p.width, p.height, local));
       const q = layerQuad(f.cx, f.cy, f.w, f.h, rx, ry, f.rotation, Math.max(p.width, p.height) * 1.6);
-      const ctx = this.ctx;
-      ctx.save();
-      ctx.globalAlpha *= f.opacity;
-      const filter = [this.gradeFilter(o), cssFilter(o.filters)].filter((x) => x && x !== 'none').join(' ');
-      if (filter) ctx.filter = filter;
-      ctx.globalCompositeOperation = blendOp(o.blend);
-      drawQuad(ctx, source, crop, q);
-      ctx.restore();
+      // Paint the layer flat first, with all its looks (green screen, mask, cut-out, colour,
+      // rounded corners), then bend that picture into the 3D shape.
+      const bw = Math.max(2, Math.ceil(f.w * this.scale));
+      const bh = Math.max(2, Math.ceil(f.h * this.scale));
+      const flat = this.scratch('layer3d', bw, bh);
+      const fc = flat.getContext('2d')!;
+      fc.setTransform(1, 0, 0, 1, 0, 0);
+      fc.globalCompositeOperation = 'source-over';
+      fc.globalAlpha = 1;
+      fc.filter = 'none';
+      fc.clearRect(0, 0, bw, bh);
+      fc.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+      const main = this.ctx;
+      this.ctx = fc;
+      try {
+        this.paintLayer({
+          source,
+          src: o.stabilize ? stabilizedRect(crop, o.stabilize, sourceTime) : crop,
+          full: { w: sw, h: sh },
+          sourceTime,
+          layer: { ...o, blend: 'normal', motionBlur: false },
+          frameAt: () => ({ cx: f.w / 2, cy: f.h / 2, w: f.w, h: f.h, rotation: 0, opacity: 1 }),
+          local,
+          alpha: 1,
+          rounded: o.rounded,
+          shadow: false,
+        });
+      } finally {
+        this.ctx = main;
+      }
+      main.save();
+      main.globalAlpha *= f.opacity;
+      main.globalCompositeOperation = blendOp(o.blend);
+      drawQuad(main, flat, { sx: 0, sy: 0, sw: bw, sh: bh }, q);
+      main.restore();
       return;
     }
     if (o.pin && o.pin.quads.length) {

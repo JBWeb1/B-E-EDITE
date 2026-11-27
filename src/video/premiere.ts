@@ -6,16 +6,43 @@
 import type { Filters } from '../lib/filters';
 import { NEUTRAL_FILTERS } from '../lib/filters';
 import { uid } from '../lib/id';
-import type { Keyframe } from './anim';
+import { valueAt } from './anim';
+import type { AnimProp, Keyframe, Keyframes } from './anim';
 import type { ColorGrade } from './grade';
 import { NEUTRAL_GRADE, NEUTRAL_WHEEL } from './grade';
 import { clipDuration, layoutClips, MIN_CLIP_SECONDS, sourceLength } from './timeline';
 import type { AudioClip, Clip, MediaAsset, VideoProject } from './types';
 
+/** How much footage a clip's file has (photos can be shown for as long as you like). */
 const lengthOf = (assets: MediaAsset[], clip: Clip) => {
   const a = assets.find((x) => x.id === clip.assetId);
-  return a ? sourceLength(a) : clip.out;
+  if (!a) return clip.out;
+  return a.kind === 'image' ? Infinity : sourceLength(a);
 };
+
+/** Volume keyframes combining existing ones with a dip (multiplied), so fades already there are kept. */
+function withDip(existing: Keyframe[] | undefined, dipKeys: Keyframe[]): Keyframe[] {
+  if (!existing?.length) return dipKeys;
+  const times = [...new Set([...existing, ...dipKeys].map((k) => Math.round(k.t * 1000) / 1000))].sort((a, b) => a - b);
+  return times.map((t) => ({
+    t,
+    v: valueAt(existing, t, 1) * valueAt(dipKeys, t, 1),
+    ease: existing.find((k) => Math.abs(k.t - t) < 1e-3)?.ease ?? dipKeys.find((k) => Math.abs(k.t - t) < 1e-3)?.ease ?? 'linear',
+  }));
+}
+
+/** The part of an item's keyframes between `from` and `from + len`, starting at 0. */
+function sliceKeys(keys: Keyframes | undefined, from: number, len: number): Keyframes | undefined {
+  if (!keys) return keys;
+  const out: Keyframes = {};
+  for (const [prop, list] of Object.entries(keys) as [AnimProp, Keyframe[] | undefined][]) {
+    if (!list?.length) continue;
+    const inside = list.filter((k) => k.t > from + 1e-3 && k.t < from + len - 1e-3).map((k) => ({ ...k, t: k.t - from, loop: undefined }));
+    const at = (t: number) => ({ t: t - from, v: valueAt(list, t, list[0].v), ease: 'linear' as const });
+    out[prop] = [at(from), ...inside, at(from + len)];
+  }
+  return out;
+}
 
 /**
  * Roll edit: move the cut between clip `index - 1` and clip `index` by `dt` project
@@ -70,13 +97,13 @@ export function jCut(p: VideoProject, index: number, lead: number): VideoProject
   const a = placed[index - 1];
   if (!a || !b) return p;
   const d = Math.max(0.1, Math.min(lead, b.clip.in / b.clip.speed, clipDuration(a.clip) - MIN_CLIP_SECONDS));
-  const sound: AudioClip = { id: uid('audio'), assetId: b.clip.assetId, start: b.start - d, in: b.clip.in - d * b.clip.speed, out: b.clip.out, volume: b.clip.volume || 1 };
+  const sound: AudioClip = { id: uid('audio'), assetId: b.clip.assetId, start: b.start - d, in: b.clip.in - d * b.clip.speed, out: b.clip.out, volume: b.clip.volume ?? 1 };
   const lenA = clipDuration(a.clip);
   return {
     ...p,
     audio: [...p.audio, sound],
     clips: p.clips.map((c, i) =>
-      i === index ? { ...c, volume: 0 } : i === index - 1 ? { ...c, keys: { ...c.keys, volume: dip(lenA - d, lenA, true) } } : c,
+      i === index ? { ...c, volume: 0 } : i === index - 1 ? { ...c, keys: { ...c.keys, volume: withDip(c.keys?.volume, dip(lenA - d, lenA, true)) } } : c,
     ),
   };
 }
@@ -92,11 +119,11 @@ export function lCut(p: VideoProject, index: number, tail: number, assets: Media
   if (!a || !b) return p;
   const room = (lengthOf(assets, a.clip) - a.clip.out) / a.clip.speed;
   const d = Math.max(0.1, Math.min(tail, room, clipDuration(b.clip) - MIN_CLIP_SECONDS));
-  const sound: AudioClip = { id: uid('audio'), assetId: a.clip.assetId, start: a.start, in: a.clip.in, out: a.clip.out + d * a.clip.speed, volume: a.clip.volume || 1 };
+  const sound: AudioClip = { id: uid('audio'), assetId: a.clip.assetId, start: a.start, in: a.clip.in, out: a.clip.out + d * a.clip.speed, volume: a.clip.volume ?? 1 };
   return {
     ...p,
     audio: [...p.audio, sound],
-    clips: p.clips.map((c, i) => (i === index ? { ...c, volume: 0 } : i === index + 1 ? { ...c, keys: { ...c.keys, volume: dip(0, d, false) } } : c)),
+    clips: p.clips.map((c, i) => (i === index ? { ...c, volume: 0 } : i === index + 1 ? { ...c, keys: { ...c.keys, volume: withDip(c.keys?.volume, dip(0, d, false)) } } : c)),
   };
 }
 
@@ -118,7 +145,8 @@ export function splitAtSource(clips: Clip[], clipId: string, times: number[]): C
     transition: k === 0 ? c.transition : undefined,
     fadeIn: k === 0 ? c.fadeIn : 0,
     fadeOut: k === edges.length - 2 ? c.fadeOut : 0,
-    keys: k === 0 ? c.keys : undefined,
+    // Each piece keeps its own part of the animation (keyframes are in clip seconds).
+    keys: c.keys ? sliceKeys(c.keys, (from - c.in) / c.speed, (edges[k + 1] - from) / c.speed) : undefined,
   }));
   return [...clips.slice(0, i), ...pieces, ...clips.slice(i + 1)];
 }

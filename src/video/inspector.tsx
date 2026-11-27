@@ -100,6 +100,10 @@ export function AnimField({
   const toggleKey = () => {
     const next = { ...keys, [prop]: here ? removeKey(list, local) : setKey(list, local, value) };
     if (next[prop]?.length === 0) delete next[prop];
+    // A newly animated value loops like the item's other animations.
+    const loop = loopOf(keys);
+    const added = next[prop];
+    if (loop && added?.length && !added[added.length - 1].loop) next[prop] = [...added.slice(0, -1), { ...added[added.length - 1], loop }];
     onKeys(next, false);
   };
   return (
