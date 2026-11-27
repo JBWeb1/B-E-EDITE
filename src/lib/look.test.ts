@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alpha, DEFAULT_TEMPLATE, normalizeLook, isCustomized, LOOK_TEMPLATES, lookAttributes, lookFromTemplate, lookStyle, luminance, mix, parseLook } from './look';
+import { alpha, DEFAULT_TEMPLATE, formatClock, normalizeLook, isCustomized, LOOK_TEMPLATES, lookAttributes, lookFromTemplate, lookStyle, luminance, mix, parseLook } from './look';
 
 describe('editor look', () => {
   it('templates have unique ids and valid colours', () => {
@@ -48,7 +48,7 @@ describe('editor look', () => {
   });
 
   it('exposes layout options as data attributes', () => {
-    expect(lookAttributes({ ...lookFromTemplate('canva'), library: 'right' })).toEqual({ 'data-library': 'right', 'data-timeline': 'medium', 'data-density': 'comfortable', 'data-corners': 'round', 'data-light': 'true' });
+    expect(lookAttributes({ ...lookFromTemplate('canva'), library: 'right' })).toEqual({ 'data-library': 'right', 'data-timeline': 'medium', 'data-density': 'comfortable', 'data-corners': 'round', 'data-arrangement': 'classic', 'data-tabs': 'side', 'data-light': 'true' });
     expect(lookAttributes(lookFromTemplate('capcut'))['data-light']).toBeUndefined();
   });
 
@@ -62,5 +62,25 @@ describe('editor look', () => {
     expect(alpha('#ff0000', 0.5)).toBe('rgba(255, 0, 0, 0.5)');
     expect(luminance('#ffffff')).toBeCloseTo(1);
     expect(luminance('#000000')).toBe(0);
+  });
+
+  it('templates set the panel layout like the app they copy', () => {
+    expect(lookFromTemplate('premiere')).toMatchObject({ arrangement: 'pro', timecode: 'frames' });
+    expect(lookFromTemplate('canva')).toMatchObject({ arrangement: 'classic', tabs: 'side', timecode: 'simple' });
+    expect(lookFromTemplate('capcut')).toMatchObject({ arrangement: 'classic', tabs: 'top' });
+  });
+
+  it('reads the layout settings and ignores bad ones', () => {
+    expect(parseLook(JSON.stringify({ template: 'capcut', arrangement: 'pro', tabs: 'side', timecode: 'frames' }))).toMatchObject({ arrangement: 'pro', tabs: 'side', timecode: 'frames' });
+    expect(parseLook(JSON.stringify({ template: 'premiere', arrangement: 'weird', tabs: 1 }))).toMatchObject({ arrangement: 'pro', tabs: 'top' });
+    // Looks saved before these settings existed get the template's.
+    expect(parseLook(JSON.stringify({ template: 'canva' }))).toMatchObject({ tabs: 'side', timecode: 'simple' });
+  });
+
+  it('formats the player clock', () => {
+    expect(formatClock(3.5, 'simple')).toBe('0:03.5');
+    expect(formatClock(3.5, 'frames', 30)).toBe('00:00:03:15');
+    expect(formatClock(3725.04, 'frames', 25)).toBe('01:02:05:01');
+    expect(formatClock(-1, 'frames', 24)).toBe('00:00:00:00');
   });
 });

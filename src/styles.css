@@ -6303,3 +6303,135 @@ button.link {
     display: none;
   }
 }
+
+/* ---------- Editor look: panel arrangement ----------
+   Pro: the player and settings fill the top, and the library sits beside the timeline
+   (like Premiere Pro's project panel). Big screens only; smaller ones keep the usual layout. */
+@media (min-width: 1100px) {
+  .editor.video[data-arrangement='pro'] {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr) 300px;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'top top top'
+      'player player details'
+      'lib tools tools'
+      'lib tl tl';
+  }
+  .editor.video[data-arrangement='pro'][data-library='right'] {
+    grid-template-columns: 300px minmax(0, 1fr) 340px;
+    grid-template-areas:
+      'top top top'
+      'details player player'
+      'tools tools lib'
+      'tl tl lib';
+  }
+  .editor.video[data-arrangement='pro'] > .topbar {
+    grid-area: top;
+  }
+  .editor.video[data-arrangement='pro'] > .workspace {
+    display: contents;
+  }
+  .editor.video[data-arrangement='pro'] .cc-player {
+    grid-area: player;
+    min-height: 0;
+    margin: 4px 0 0 4px;
+  }
+  .editor.video[data-arrangement='pro'] .cc-details {
+    grid-area: details;
+    width: auto;
+    min-height: 0;
+    contain: size;
+    margin: 4px 4px 0 4px;
+  }
+  .editor.video[data-arrangement='pro'] .cc-library {
+    grid-area: lib;
+    width: auto;
+    min-height: 0;
+    /* Fill the rows the toolbar and timeline make, instead of growing them to fit the library. */
+    contain: size;
+    margin: 4px 0 4px 4px;
+  }
+  .editor.video[data-arrangement='pro'] > .cc-toolbar {
+    grid-area: tools;
+  }
+  .editor.video[data-arrangement='pro'] > .timeline {
+    grid-area: tl;
+  }
+  .editor.video[data-arrangement='pro'][data-library='right'] .cc-player {
+    margin: 4px 4px 0 0;
+  }
+  .editor.video[data-arrangement='pro'][data-library='right'] .cc-details {
+    margin: 4px 0 0 4px;
+  }
+  .editor.video[data-arrangement='pro'][data-library='right'] .cc-library {
+    margin: 4px 4px 4px 0;
+  }
+}
+
+/* ---------- Editor look: library tabs as a side rail (like Canva) ---------- */
+@media (min-width: 761px) {
+  .editor.cc[data-tabs='side'] .cc-library {
+    flex-direction: row;
+  }
+  .editor.cc[data-tabs='side'] .cc-tabs {
+    flex-direction: column;
+    width: 68px;
+    padding: 6px 4px;
+    gap: 2px;
+    border-bottom: 0;
+    border-right: 1px solid var(--border);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .editor.cc[data-tabs='side'][data-library='right'] .cc-library {
+    flex-direction: row-reverse;
+  }
+  .editor.cc[data-tabs='side'][data-library='right'] .cc-tabs {
+    border-right: 0;
+    border-left: 1px solid var(--border);
+  }
+  .editor.cc[data-tabs='side'] .cc-tabs button {
+    flex: none;
+    width: 100%;
+    padding: 8px 2px;
+    border-bottom: 0;
+    border-radius: 8px;
+  }
+  .editor.cc[data-tabs='side'] .cc-tabs button.active {
+    background: var(--accent-soft);
+  }
+  .editor.cc[data-tabs='side'] .cc-library-body {
+    min-width: 0;
+  }
+  /* The rail takes some of the panel's width, so the panel grows a little. */
+  .editor.cc[data-tabs='side']:not([data-arrangement='pro']) .cc-library {
+    width: 400px;
+  }
+}
+
+/* Template previews draw each template's panel layout. */
+.lp-main.pro {
+  grid-template-columns: 2.6fr 1fr;
+}
+.lp-bottom {
+  flex: none;
+  display: flex;
+  gap: 3px;
+}
+.lp-bottom .lp-lib {
+  width: 30%;
+}
+.lp-bottom .lp-timeline {
+  flex: 1;
+  height: auto !important;
+}
+.lp-lib {
+  position: relative;
+  overflow: hidden;
+}
+.lp-lib b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24%;
+}

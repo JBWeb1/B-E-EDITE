@@ -14,7 +14,7 @@ import { Tour, tourSeen } from '../ui/Tour';
 import type { TourStep } from '../ui/Tour';
 import type { Shortcut } from '../ui/Help';
 import { LookSettings } from '../ui/LookSettings';
-import { lookAttributes, lookStyle, useLook } from '../lib/look';
+import { formatClock, lookAttributes, lookStyle, useLook } from '../lib/look';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
 import { Logo } from '../ui/Logo';
@@ -1967,7 +1967,7 @@ export function VideoEditor({
           </div>
           <div className="cc-player-bar">
             <span className="timecode">
-              <strong>{formatTime(time)}</strong> / {formatTime(duration)}
+              <strong>{formatClock(time, look.timecode)}</strong> / {formatClock(duration, look.timecode)}
             </span>
             <div className="transport-center">
               <button className="icon-btn" onClick={() => seek(0)} title="Go to start (Home)" aria-label="Go to start">

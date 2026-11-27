@@ -30,12 +30,21 @@ export type LibrarySide = 'left' | 'right';
 export type TimelineSize = 'small' | 'medium' | 'large';
 export type Corners = 'round' | 'square';
 export type Density = 'comfortable' | 'compact';
+/** Where the panels sit. `pro`: player and settings across the top, library beside the timeline (like Premiere Pro). */
+export type Arrangement = 'classic' | 'pro';
+/** Library tabs across the top of the panel, or as an icon rail down its side (like Canva). */
+export type TabsPosition = 'top' | 'side';
+/** Player clock: minutes and tenths (0:03.5), or hours:minutes:seconds:frames (00:00:03:15). */
+export type TimecodeStyle = 'simple' | 'frames';
 
 export interface LayoutOptions {
   library: LibrarySide;
   timeline: TimelineSize;
   corners: Corners;
   density: Density;
+  arrangement: Arrangement;
+  tabs: TabsPosition;
+  timecode: TimecodeStyle;
 }
 
 export interface LookTemplate {
@@ -59,7 +68,7 @@ export const LOOK_TEMPLATES: LookTemplate[] = [
       accent: '#8b5cf6',
       clip: '#312e81', textClip: '#7c3aed', fxClip: '#be185d', audioClip: '#047857', overlayClip: '#b45309', playhead: '#ffffff',
     },
-    layout: { library: 'left', timeline: 'medium', corners: 'round', density: 'comfortable' },
+    layout: { library: 'left', timeline: 'medium', corners: 'round', density: 'comfortable', arrangement: 'classic', tabs: 'top', timecode: 'simple' },
   },
   {
     id: 'capcut',
@@ -70,7 +79,7 @@ export const LOOK_TEMPLATES: LookTemplate[] = [
       accent: '#00c8d2',
       clip: '#1d3b41', textClip: '#a16207', fxClip: '#6d28d9', audioClip: '#115e59', overlayClip: '#9a3412', playhead: '#ffffff',
     },
-    layout: { library: 'left', timeline: 'medium', corners: 'round', density: 'comfortable' },
+    layout: { library: 'left', timeline: 'medium', corners: 'round', density: 'comfortable', arrangement: 'classic', tabs: 'top', timecode: 'simple' },
   },
   {
     id: 'premiere',
@@ -81,7 +90,7 @@ export const LOOK_TEMPLATES: LookTemplate[] = [
       accent: '#2d8ceb',
       clip: '#5b5fc7', textClip: '#b0507f', fxClip: '#8a6d1f', audioClip: '#2f8f5b', overlayClip: '#4b8fb3', playhead: '#2d8ceb',
     },
-    layout: { library: 'left', timeline: 'large', corners: 'square', density: 'compact' },
+    layout: { library: 'left', timeline: 'large', corners: 'square', density: 'compact', arrangement: 'pro', tabs: 'top', timecode: 'frames' },
   },
   {
     id: 'resolve',
@@ -92,7 +101,7 @@ export const LOOK_TEMPLATES: LookTemplate[] = [
       accent: '#e8833a',
       clip: '#3e6ea6', textClip: '#7e4fa3', fxClip: '#a0632d', audioClip: '#3c8b5a', overlayClip: '#2f8a8a', playhead: '#e64b3d',
     },
-    layout: { library: 'left', timeline: 'large', corners: 'square', density: 'compact' },
+    layout: { library: 'left', timeline: 'large', corners: 'square', density: 'compact', arrangement: 'classic', tabs: 'side', timecode: 'frames' },
   },
   {
     id: 'finalcut',
@@ -103,7 +112,7 @@ export const LOOK_TEMPLATES: LookTemplate[] = [
       accent: '#f2c94c',
       clip: '#3d66b7', textClip: '#8a55c9', fxClip: '#c7473c', audioClip: '#3a9a5b', overlayClip: '#4f86c6', playhead: '#f2c94c',
     },
-    layout: { library: 'left', timeline: 'large', corners: 'round', density: 'comfortable' },
+    layout: { library: 'left', timeline: 'large', corners: 'round', density: 'comfortable', arrangement: 'classic', tabs: 'top', timecode: 'frames' },
   },
   {
     id: 'canva',
@@ -115,7 +124,7 @@ export const LOOK_TEMPLATES: LookTemplate[] = [
       accent: '#7d2ae8',
       clip: '#6d5ce0', textClip: '#d9790f', fxClip: '#c0368a', audioClip: '#13a37c', overlayClip: '#2f80ed', playhead: '#0d1216',
     },
-    layout: { library: 'left', timeline: 'medium', corners: 'round', density: 'comfortable' },
+    layout: { library: 'left', timeline: 'medium', corners: 'round', density: 'comfortable', arrangement: 'classic', tabs: 'side', timecode: 'simple' },
   },
 ];
 
@@ -157,6 +166,9 @@ export function parseLook(raw: string | null): Look {
     timeline: pick(data.timeline, ['small', 'medium', 'large'] as const, base.timeline),
     corners: pick(data.corners, ['round', 'square'] as const, base.corners),
     density: pick(data.density, ['comfortable', 'compact'] as const, base.density),
+    arrangement: pick(data.arrangement, ['classic', 'pro'] as const, base.arrangement),
+    tabs: pick(data.tabs, ['top', 'side'] as const, base.tabs),
+    timecode: pick(data.timecode, ['simple', 'frames'] as const, base.timecode),
   };
 }
 
@@ -164,6 +176,21 @@ export function parseLook(raw: string | null): Look {
 export function isCustomized(look: Look): boolean {
   const base = lookFromTemplate(look.template);
   return (Object.keys(base) as (keyof Look)[]).some((k) => base[k] !== look[k]);
+}
+
+/** The player clock in the chosen style. */
+export function formatClock(seconds: number, style: TimecodeStyle, fps = 30): string {
+  const s = Math.max(0, seconds);
+  if (style === 'frames') {
+    const rate = Math.max(1, Math.round(fps));
+    const total = Math.floor(s * rate + 1e-6);
+    const f = total % rate;
+    const secs = Math.floor(total / rate);
+    const two = (n: number) => String(n).padStart(2, '0');
+    return `${two(Math.floor(secs / 3600))}:${two(Math.floor(secs / 60) % 60)}:${two(secs % 60)}:${two(f)}`;
+  }
+  const m = Math.floor(s / 60);
+  return `${m}:${(s - m * 60).toFixed(1).padStart(4, '0')}`;
 }
 
 // ---------- Colour helpers ----------
@@ -244,6 +271,8 @@ export function lookAttributes(look: Look) {
     'data-timeline': look.timeline,
     'data-density': look.density,
     'data-corners': look.corners,
+    'data-arrangement': look.arrangement,
+    'data-tabs': look.tabs,
     'data-light': templateById(look.template).palette.light ? 'true' : undefined,
   };
 }

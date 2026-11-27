@@ -403,6 +403,26 @@ await lookPick('Spacing', 'Roomy');
 const roomyFont = (await measure()).font;
 await lookPick('Spacing', 'Compact');
 check('compact spacing is denser', parseFloat((await measure()).font) < parseFloat(roomyFont));
+const layoutBoxes = () =>
+  page.evaluate(() => {
+    const box = (s) => document.querySelector(s).getBoundingClientRect();
+    return { lib: box('.cc-library'), player: box('.cc-player'), tl: box('.timeline'), tabs: box('.cc-tabs'), clock: document.querySelector('.timecode strong').textContent };
+  });
+await lookPick('Panels', 'Pro');
+let lb = await layoutBoxes();
+check('pro panels: library sits beside the timeline, player on top', lb.lib.top > lb.player.bottom - 1 && Math.abs(lb.lib.bottom - lb.tl.bottom) < 6 && lb.player.height > 200, JSON.stringify({ lib: lb.lib.top, player: lb.player.bottom }));
+await lookPick('Panels', 'Side by side');
+lb = await layoutBoxes();
+check('side by side panels: library next to the player', Math.abs(lb.lib.top - lb.player.top) < 2);
+await lookPick('Library tabs', 'Side rail');
+lb = await layoutBoxes();
+check('library tabs as a side rail', lb.tabs.height > lb.tabs.width && lb.tabs.width < 100, `${Math.round(lb.tabs.width)}x${Math.round(lb.tabs.height)}`);
+await lookPick('Library tabs', 'Top');
+check('library tabs on top', (await layoutBoxes()).tabs.width > (await layoutBoxes()).tabs.height);
+await lookPick('Player clock', '00:00:03:15');
+check('player clock with frames', /^\d\d:\d\d:\d\d:\d\d$/.test((await layoutBoxes()).clock), (await layoutBoxes()).clock);
+await lookPick('Player clock', '0:03.5');
+check('simple player clock', /^\d+:\d\d\.\d$/.test((await layoutBoxes()).clock), (await layoutBoxes()).clock);
 await page.getByRole('button', { name: 'Highlight #ef4444' }).click();
 const red = await measure();
 check('highlight colour applies', red.accent === '#ef4444' && red.exportBg.includes('rgb(239, 68, 68)'));
