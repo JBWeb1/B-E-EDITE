@@ -87,6 +87,9 @@ export class VideoEngine {
   private studios = new Map<HTMLMediaElement, ReturnType<typeof studioChain>>();
   private audioCtx: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** What you hear while editing; sits after `master`, so exports are not affected. */
+  private monitor: GainNode | null = null;
+  private monitorVolume = 1;
   private raf = 0;
   private clockStart = 0;
   private timeAtStart = 0;
@@ -247,7 +250,9 @@ export class VideoEngine {
     if (!this.audioCtx) {
       this.audioCtx = new AudioContext();
       this.master = this.audioCtx.createGain();
-      this.master.connect(this.audioCtx.destination);
+      this.monitor = this.audioCtx.createGain();
+      this.monitor.gain.value = this.monitorVolume;
+      this.master.connect(this.monitor).connect(this.audioCtx.destination);
       this.videos.forEach((v) => this.connect(v));
       this.audios.forEach((a) => this.connect(a));
       this.overlayVideos.forEach((v) => this.connect(v));
@@ -387,7 +392,14 @@ export class VideoEngine {
   private setVolume(el: HTMLMediaElement, volume: number) {
     const gain = this.gains.get(el);
     if (gain) gain.gain.value = volume;
-    else el.volume = Math.max(0, Math.min(1, volume));
+    else el.volume = Math.max(0, Math.min(1, volume * this.monitorVolume));
+  }
+
+  /** Playback volume while editing (0..1). Exports always use the full mix. */
+  setMonitorVolume(v: number) {
+    this.monitorVolume = Math.max(0, Math.min(1, v));
+    if (this.monitor) this.monitor.gain.value = this.monitorVolume;
+    if (!this.playing) this.draw();
   }
 
   private setStudio(el: HTMLMediaElement, item: { studio?: boolean; boost?: number }) {

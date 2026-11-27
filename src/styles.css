@@ -6256,3 +6256,50 @@ button.link {
     font-size: 12px;
   }
 }
+
+/* Playback volume (player bar) */
+.volume-control {
+  position: relative;
+  display: inline-flex;
+}
+.volume-pop {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 220px;
+  padding: 6px 10px 6px 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  z-index: 60;
+  animation: pop-in 0.14s var(--ease);
+}
+.volume-pop input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+.volume-pct {
+  min-width: 3.2em;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  /* Phones: room for the volume button. The aspect list gets narrower, and the colour scopes
+     (a big-screen tool) stay in the desktop layout. */
+  .editor.cc .cc-player-right {
+    gap: 2px;
+  }
+  .editor.cc .cc-player-right .pill-select {
+    max-width: 104px;
+    text-overflow: ellipsis;
+  }
+  .editor.cc .cc-player-right .scopes-btn {
+    display: none;
+  }
+}

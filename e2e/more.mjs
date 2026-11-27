@@ -593,6 +593,22 @@ await page.getByRole('button', { name: '✨ Retouch faces' }).click();
 await page.getByText(/Retouched 1 face/).waitFor({ timeout: 20000 });
 check('faces in photos can be retouched (with a way back)', (await page.getByRole('button', { name: 'Restore' }).count()) === 1);
 
+// ---------- Playback volume ----------
+await page.goto(`${BASE}/?new=video`);
+await page.locator('canvas.preview').waitFor();
+const volBtn = page.locator('.volume-control > button');
+await volBtn.click();
+await page.getByRole('slider', { name: 'Playback volume' }).fill('0.3');
+check('the player has a playback volume', (await volBtn.getAttribute('aria-label')) === 'Playback volume 30%');
+await page.getByRole('button', { name: 'Mute playback' }).click();
+check('playback can be muted', (await volBtn.getAttribute('aria-label')) === 'Playback volume 0%');
+await page.goto(`${BASE}/?new=video`);
+await page.locator('canvas.preview').waitFor();
+check('playback volume is remembered', (await page.locator('.volume-control > button').getAttribute('aria-label')) === 'Playback volume 0%');
+await page.locator('.volume-control > button').click();
+await page.getByRole('button', { name: 'Unmute playback' }).click();
+check('unmuting brings the volume back', (await page.locator('.volume-control > button').getAttribute('aria-label')) === 'Playback volume 30%');
+
 // MORE CHECKS BELOW
 
 check('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

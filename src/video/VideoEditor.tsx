@@ -84,6 +84,7 @@ import type { Selection, TrimTool } from './Timeline';
 import { colorStats, jCut, lCut, matchColor, splitAtSource } from './premiere';
 import { move3d, MOVES_3D } from './layer3d';
 import { ColorMatchSection, ProEditSection, Scopes } from './ProTools';
+import { loadPreviewVolume, VolumeControl } from './VolumeControl';
 import {
   ASPECTS,
   beatTimes,
@@ -374,6 +375,8 @@ export function VideoEditor({
     const engine = new VideoEngine(canvasRef.current!);
     engine.onTime = setTime;
     engine.onPlayingChange = setPlaying;
+    const pv = loadPreviewVolume();
+    engine.setMonitorVolume(pv.muted ? 0 : pv.volume);
     engineRef.current = engine;
     // Some phones only let a video show its picture after the first tap on the page.
     const prime = () => engine.primeAll();
@@ -416,6 +419,7 @@ export function VideoEditor({
 
   const seek = useCallback((t: number) => engineRef.current?.seek(t), []);
   const togglePlay = useCallback(() => engineRef.current?.toggle(), []);
+  const setPreviewVolume = useCallback((v: number) => engineRef.current?.setMonitorVolume(v), []);
   const now = () => engineRef.current?.time ?? 0;
 
   /** Probe a file, store it with the project, and return the new asset. */
@@ -1974,6 +1978,7 @@ export function VideoEditor({
               </button>
             </div>
             <div className="cc-player-right">
+              <VolumeControl onChange={setPreviewVolume} />
               <select
                 className="pill-select"
                 value={`${project.width}x${project.height}`}
@@ -1993,7 +1998,7 @@ export function VideoEditor({
                   <option key={a.label} value={`${a.width}x${a.height}`}>{a.label}</option>
                 ))}
               </select>
-              <button className={`icon-btn ${showScopes ? 'on' : ''}`} onClick={() => setShowScopes((v) => !v)} title="Colour scopes: waveform, vectorscope and histogram" aria-label="Colour scopes" aria-pressed={showScopes}>
+              <button className={`icon-btn scopes-btn ${showScopes ? 'on' : ''}`} onClick={() => setShowScopes((v) => !v)} title="Colour scopes: waveform, vectorscope and histogram" aria-label="Colour scopes" aria-pressed={showScopes}>
                 <Icon name="chart" />
               </button>
               <button className="icon-btn" onClick={toggleFullscreen} title="Full screen" aria-label="Full screen">
