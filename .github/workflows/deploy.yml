@@ -33,6 +33,9 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       - run: npm test
       - run: npm run build
+      # The app is also served from /app/ (the address used by "Deploy from a branch" and by
+      # apps installed from there), so home-screen apps keep working whichever way Pages publishes.
+      - run: mkdir -p dist/app && find dist -mindepth 1 -maxdepth 1 ! -name app -exec cp -r {} dist/app/ \;
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
